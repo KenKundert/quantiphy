@@ -72,10 +72,10 @@ __released__ = "2024-10-09"
 UnitConversion("s", "sec second seconds")
 UnitConversion("s", "m min minute minutes", 60)
 UnitConversion("s", "h hr hour hours", 60*60)
-UnitConversion("s", "d day days", 24*60*60)
-UnitConversion("s", "w W week weeks", 7*24*60*60)
+UnitConversion("s", "D d day days", 24*60*60)
+UnitConversion("s", "W w week weeks", 7*24*60*60)
 UnitConversion("s", "M month months", 30*24*60*60)
-UnitConversion("s", "y Y year years", 365*24*60*60)
+UnitConversion("s", "Y y year years", 365*24*60*60)
 Quantity.set_prefs(ignore_sf=True)
 
 # Time Formats {{{2

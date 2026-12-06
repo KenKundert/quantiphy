@@ -16,11 +16,11 @@ authors = [
     {name = "Ken Kundert"},
     {email = "quantiphy@nurdletech.com"}
 ]
+license = "MIT"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Natural Language :: English",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
