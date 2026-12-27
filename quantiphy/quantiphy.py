@@ -3372,10 +3372,6 @@ class UnitConversion(object):
             if not self.from_units:
                 self.from_units = ['']
 
-        # save all units to set of known units
-        for units in self.to_units + self.from_units:
-            self._known_units.add(units)
-
         # add converter to set of known (aka active) converters
         self.activate()
 
@@ -3388,6 +3384,10 @@ class UnitConversion(object):
         re-activate a previously created unit conversion that has since been
         overridden by a different unit conversion with the same to and from units.
         """
+
+        # Register unit names here so reactivation after clear_all() also
+        # restores the distinction between units and scale factors.
+        self._known_units.update(self.to_units, self.from_units)
 
         if callable(self.slope) or callable(self.intercept):
             # the slope and intercept arguments are actually the forward and
@@ -3449,6 +3449,9 @@ class UnitConversion(object):
             The units to convert to.
             If not given, the class's first to_units are used.
 
+        If only one unit is given, its scale factor is ignored when choosing
+        the direction of the conversion.
+
         If the from_units were found among the class's from_units, and the
         to_units were found among the class's to_units, then a forward
         conversion is performed.
@@ -3507,12 +3510,12 @@ class UnitConversion(object):
             to_units = self.to_units[0]
             from_units = self.from_units[0]
         elif to_units is None:
-            if from_units in self.from_units:
+            if self._split_units(from_units)[0] in self.from_units:
                 to_units = self.to_units[0]
             else:
                 to_units = self.from_units[0]
         elif from_units is None:
-            if to_units in self.to_units:
+            if self._split_units(to_units)[0] in self.to_units:
                 from_units = self.from_units[0]
             else:
                 from_units = self.to_units[0]
@@ -3645,6 +3648,25 @@ class UnitConversion(object):
                 return converter_func(q)
         return wrapper
 
+    # _split_units() {{{2
+    @classmethod
+    def _split_units(cls, units):
+        # Registered units take precedence over scale factors.
+        if units in cls._known_units:
+            return units, 1
+
+        if cls._support_bin_sf_scaling:
+            sf = units[:2]
+            if sf in BINARY_MAPPINGS:
+                return units[2:], BINARY_MAPPINGS[sf]
+
+        if cls._support_si_sf_scaling:
+            sf = units[:1]
+            if sf in MAPPINGS:
+                return units[1:], float('1' + MAPPINGS[sf])
+
+        return units, 1
+
     # _convert_units() {{{2
     @classmethod
     def _convert_units(cls, to_units, from_units, value):
@@ -3671,34 +3693,8 @@ class UnitConversion(object):
             #    b. there is no scale factor on the from_units
             #    c. there are scale factors on both the to_ and from_units
 
-            # separate scale factor from units
-            def extract_sf(units):
-                # check for binary scale factor, all of which are two characters
-                if cls._support_bin_sf_scaling:
-                    sf, unit = units[:2], units[2:]
-                    if sf in BINARY_MAPPINGS:
-                        return sf, unit, BINARY_MAPPINGS[sf]
-
-                # check for SI scale factor, all of which are 1 character
-                if cls._support_si_sf_scaling:
-                    sf, unit = units[:1], units[1:]
-                    if sf in MAPPINGS:
-                        return sf, unit, float('1' + MAPPINGS[sf])
-
-                return None, units, 1
-
-            # separate scale factor from units
-            # handle known-unit cases for to_units
-            if to_units in cls._known_units:  # case 1
-                to_sf, to_scale = None, 1
-            else:  # case 2 or 3
-                to_sf, to_units, to_scale = extract_sf(to_units)
-
-            # handle known-unit cases for from_units
-            if from_units in cls._known_units:  # case 1
-                from_sf, from_scale = None, 1
-            else:  # case 2 or 3
-                from_sf, from_units, from_scale = extract_sf(from_units)
+            to_units, to_scale = cls._split_units(to_units)
+            from_units, from_scale = cls._split_units(from_units)
 
             # handle unknown unit cases (to- and from- must have same units)
             if to_units == from_units:  # case 3

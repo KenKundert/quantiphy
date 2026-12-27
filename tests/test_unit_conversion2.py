@@ -98,6 +98,30 @@ def test_converter(initialize_unit_conversions):
     assert exception.value.kwargs == dict(from_units='gallons', to_units='L')
     assert str(exception.value) == 'unable to convert between ‘L’ and ‘gallons’.'
 
+# test_prefixed_converter_units() {{{1
+def test_prefixed_converter_units(initialize_unit_conversions):
+    length = UnitConversion('m', 'ft feet', 0.3048)
+    assert length.convert(1, to_units='cm').as_tuple() == approx((30.48, 'cm'))
+    assert length.convert('ft').as_tuple() == approx((0.3048, 'm'))
+    assert length.convert('kft').as_tuple() == approx((304.8, 'm'))
+    assert length.convert(Quantity(1, 'kfeet')).as_tuple() == approx((304.8, 'm'))
+    assert length.convert(30.48, from_units='cm').as_tuple() == approx((1, 'ft'))
+
+# test_reactivated_converter_units() {{{1
+def test_reactivated_converter_units(initialize_unit_conversions):
+    length = UnitConversion('m', 'ft', 0.3048)
+    UnitConversion.clear_all()
+    length.activate()
+    assert length.convert('ft').as_tuple() == approx((0.3048, 'm'))
+    assert length.convert(1, to_units='m').as_tuple() == approx((0.3048, 'm'))
+    assert length.convert('kft').as_tuple() == approx((304.8, 'm'))
+
+# test_binary_converter_units() {{{1
+def test_binary_converter_units(initialize_unit_conversions):
+    bits = UnitConversion('b bit bits', 'B byte bytes', 8)
+    assert bits.convert(1, from_units='KiB').as_tuple() == (8192, 'b')
+    assert bits.convert(128, to_units='Kib').as_tuple() == (1, 'Kib')
+
 # test_differing_known_units() {{{1
 def test_differing_known_units(initialize_unit_conversions):
     Quantity.set_prefs(known_units='cc')
